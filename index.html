@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>MINI CRAFT PRO - Mobile</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
+body{overflow:hidden;background:#87ceeb;touch-action:none;position:fixed;inset:0}
+canvas{width:100vw;height:100vh;display:block}
+#cross{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);font-size:24px;pointer-events:none;z-index:10;text-shadow:0 0 6px #000;color:#fff}
+#hud{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;justify-content:space-between;z-index:20;pointer-events:none}
+.hudBox{background:rgba(0,0,0,.55);backdrop-filter:blur(8px);color:#fff;padding:8px 12px;border-radius:14px;font-size:12px;font-weight:700;line-height:1.4;border:1px solid rgba(255,255,255,.2)}
+.hudBox b{color:#5dff5d}
+#hotbar{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:30;background:rgba(0,0,0,.65);backdrop-filter:blur(10px);padding:6px;border-radius:18px;border:1px solid rgba(255,255,255,.25)}
+.slot{width:48px;height:48px;border-radius:12px;border:3px solid transparent;display:flex;align-items:center;justify-content:center;font-size:26px;background:#2a2a2a;cursor:pointer;transition:.15s}
+.slot.on{border-color:#fff;transform:scale(1.15);background:#444;box-shadow:0 0 12px #5dff5d}
+.slot span{font-size:9px;position:absolute;margin-top:38px;color:#fff;font-weight:700}
+/* JOYSTICK */
+#joyBase{position:fixed;bottom:110px;left:16px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.4);z-index:25;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+#joyKnob{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+/* BUTTONS KANAN */
+#rightBtns{position:fixed;bottom:110px;right:14px;z-index:25;display:flex;flex-direction:column;gap:12px;align-items:center}
+.actBtn{width:68px;height:68px;border-radius:50%;border:3px solid rgba(255,255,255,.7);font-size:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 15px rgba(0,0,0,.4);color:#fff;font-weight:900}
+#btnBreak{background:linear-gradient(135deg,#ff4444,#cc0000)} #btnPlace{background:linear-gradient(135deg,#5dff5d,#00aa00)}
+#btnJump{width:60px;height:60px;background:linear-gradient(135deg,#ffcc00,#ff8800);font-size:24px}
+#btnFly{width:50px;height:50px;background:rgba(0,0,0,.6);font-size:20px;border:2px solid #fff}
+#hint{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:6px 12px;border-radius:99px;font-size:11px;z-index:20;white-space:nowrap}
+#start{position:fixed;inset:0;background:linear-gradient(180deg,#1a3a00,#0a1a00);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px}
+#start h1{font-size:48px;line-height:1} #start h1 span{color:#5dff5d;text-shadow:0 0 20px #5dff5d}
+#start p{opacity:.85;margin:14px 0;line-height:1.6;font-size:14px}
+.btnPlay{padding:18px 36px;border:none;border-radius:16px;font-weight:900;font-size:18px;background:#5dff5d;box-shadow:0 10px 30px rgba(93,255,93,.5);cursor:pointer}
+.btnPlay:active{transform:scale(.95)}
+.feat{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.feat span{background:rgba(255,255,255,.15);padding:6px 10px;border-radius:99px;font-size:11px;font-weight:700}
+#toast{position:fixed;top:110px;left:50%;transform:translateX(-50%);background:#5dff5d;color:#000;padding:8px 16px;border-radius:99px;font-weight:800;font-size:13px;z-index:50;display:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="cross">+</div>
+<div id="hud"><div class="hudBox">⛏️ MINI CRAFT <b>PRO</b><br><span id="pos">X:0 Y:0 Z:0</span> • <span id="fps">60 FPS</span></div><div class="hudBox" style="text-align:right">Block: <b id="count">0</b><br><span id="selName">🌿 Grass</span></div></div>
+<div id="hint">🕹️ Joystick Kiri Jalan • Geser Layar Lihat • Tap Block Buat Hancurin</div>
+<div id="toast">Block ditambah!</div>
+<div id="hotbar"></div>
+<div id="joyBase"><div id="joyKnob"></div></div>
+<div id="rightBtns">
+<button class="actBtn" id="btnFly" onclick="toggleFly()">🕊️</button>
+<button class="actBtn" id="btnJump">⬆️</button>
+<button class="actBtn" id="btnBreak">💥</button>
+<button class="actBtn" id="btnPlace">🧱</button>
+</div>
+<div id="start">
+<div style="font-size:70px">⛏️</div>
+<h1>MINI<br><span>CRAFT PRO</span></h1>
+<p>Minecraft versi HP paling PRO!<br>Joystick analog, grafik smooth, bangun apapun!</p>
+<div class="feat"><span>🕹️ Joystick</span><span>🧱 10 Block</span><span>🕊️ Mode Terbang</span><span>🌳 Dunia Random</span><span>🏠 Desa Mini</span></div>
+<button class="btnPlay" onclick="startGame()">▶️ MAIN SEKARANG</button>
+<p style="font-size:11px;opacity:.6">Dibuat untuk HP • 100% Gratis • Tanpa Download • v2.0 PRO</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let scene,camera,renderer,blocks={},selected=0,placed=0,fly=false;
+let yaw=0,pitch=0,velY=0,player={x:8,y:4,z:8},onGround=false,joy={x:0,y:0,active:false,id:null};
+let fpsLast=performance.now(),fpsCount=0;
+const types=[
+ {n:'Grass',c:0x5dff5d,e:'🌿'},{n:'Dirt',c:0x8b5a2b,e:'🟫'},{n:'Stone',c:0x888888,e:'🪨'},
+ {n:'Wood',c:0x9c6b30,e:'🪵'},{n:'Leaves',c:0x1e9e1e,e:'🍃'},{n:'Sand',c:0xffe89a,e:'🏖️'},
+ {n:'Glass',c:0xaaddff,e:'🪟'},{n:'Brick',c:0xc0392b,e:'🧱'},{n:'Gold',c:0xffd700,e:'⭐'},{n:'Diamond',c:0x00e5ff,e:'💎'},
+];
+const geo=new THREE.BoxGeometry(1,1,1);
+function addBlock(x,y,z,t){let k=x+','+y+','+z;if(blocks[k])return;let m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:types[t].c}));m.position.set(x,y,z);scene.add(m);blocks[k]={mesh:m,type:t};}
+function removeBlock(x,y,z){let k=x+','+y+','+z;if(blocks[k]){scene.remove(blocks[k].mesh);delete blocks[k];}}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,25,70);
+ camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,100);
+ renderer=new THREE.WebGLRenderer({canvas:document.getElementById('game'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+ scene.add(new THREE.AmbientLight(0xffffff,0.85));let sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(20,40,10);scene.add(sun);
+ // Dunia 24x24 + bukit random
+ for(let x=-12;x<12;x++)for(let z=-12;z<12;z++){let h=Math.floor(Math.random()*2);addBlock(x,0,z,0);if(h==1)addBlock(x,1,z,0);if(Math.random()<0.06){addBlock(x,1+h,z,4);addBlock(x,2+h,z,4);addBlock(x,3+h,z,3);}if(Math.random()<0.03)addBlock(x,1+h,z,2);}
+ // Desa mini 3 rumah
+ for(let hx of [4,-6]){for(let x=hx;x<hx+4;x++)for(let z=-8;z<-4;z++)addBlock(x,1,z,7);for(let x=hx;x<hx+4;x++){addBlock(x,2,-8,7);addBlock(x,2,-4,7);}for(let z=-8;z<-4;z++){addBlock(hx,2,z,7);addBlock(hx+3,2,z,7);}addBlock(hx+1,1,-8,3);addBlock(hx+2,1,-8,3);}
+ document.getElementById('hotbar').innerHTML=types.map((t,i)=>`<div class="slot ${i==0?'on':''}" onclick="selectBlock(${i})">${t.e}</div>`).join('');
+ animate();
+}
+function selectBlock(i){selected=i;document.querySelectorAll('.slot').forEach((s,idx)=>s.classList.toggle('on',idx==i));document.getElementById('selName').innerText=types[i].e+' '+types[i].n;showToast(types[i].e+' '+types[i].n+' dipilih');}
+function showToast(t){let el=document.getElementById('toast');el.innerText=t;el.style.display='block';setTimeout(()=>el.style.display='none',1200);}
+function animate(){requestAnimationFrame(animate);
+ let speed=fly?0.22:0.13;
+ let dx=Math.sin(yaw)*(-joy.y)+Math.cos(yaw)*joy.x;
+ let dz=Math.cos(yaw)*(-joy.y)-Math.sin(yaw)*joy.x;
+ player.x+=dx*speed;player.z+=dz*speed;
+ if(fly){if(joyJump)player.y+=0.15;}else{velY-=0.025;player.y+=velY;if(player.y<2.5){player.y=2.5;velY=0;onGround=true;}else onGround=false;}
+ camera.position.set(player.x,player.y+1.6,player.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ document.getElementById('pos').innerText=`X:${Math.floor(player.x)} Y:${Math.floor(player.y)} Z:${Math.floor(player.z)}`;
+ fpsCount++;let now=performance.now();if(now-fpsLast>500){document.getElementById('fps').innerText=Math.round(fpsCount*1000/(now-fpsLast))+' FPS';fpsCount=0;fpsLast=now;}
+ renderer.render(scene,camera);
+}
+function raycast(){let r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(0,0),camera);let hits=r.intersectObjects(Object.values(blocks).map(b=>b.mesh));return hits[0];}
+function doBreak(){let h=raycast();if(!h)return;let p=h.object.position;if(p.y<=0)return;removeBlock(p.x,p.y,p.z);navigator.vibrate&&navigator.vibrate(30);}
+function doPlace(){let h=raycast();if(!h)return;let p=h.object.position.clone().add(h.face.normal);addBlock(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);placed++;document.getElementById('count').innerText=placed;navigator.vibrate&&navigator.vibrate(20);}
+function toggleFly(){fly=!fly;showToast(fly?'🕊️ Mode Terbang ON - Bebas terbang!':'🚶 Mode Jalan ON');document.getElementById('btnFly').style.background=fly?'#5dff5d':'rgba(0,0,0,.6)';}
+let joyJump=false;
+function startGame(){document.getElementById('start').style.display='none';document.getElementById('hint').style.display='block';setTimeout(()=>document.getElementById('hint').style.display='none',4000);init();}
+// Joystick
+let joyBase=document.getElementById('joyBase'),joyKnob=document.getElementById('joyKnob');
+joyBase.addEventListener('touchstart',e=>{joy.active=true;joy.id=e.touches[0].identifier;moveJoy(e.touches[0]);}, {passive:false});
+joyBase.addEventListener('touchmove',e=>{e.preventDefault();for(let t of e.touches)if(t.identifier==joy.id)moveJoy(t);}, {passive:false});
+function moveJoy(t){let r=joyBase.getBoundingClientRect();let cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(t.clientX-cx)/40,dy=(t.clientY-cy)/40;let len=Math.sqrt(dx*dx+dy*dy);if(len>1){dx/=len;dy/=len;}joy.x=dx;joy.y=dy;joyKnob.style.transform=`translate(${dx*30}px,${dy*30}px)`;}
+function endJoy(){joy.x=0;joy.y=0;joy.active=false;joyKnob.style.transform='translate(0,0)';}
+joyBase.addEventListener('touchend',endJoy);joyBase.addEventListener('touchcancel',endJoy);
+// Look - geser di area tengah layar
+let lastLook=null;
+document.getElementById('game').addEventListener('touchstart',e=>{if(e.touches[0].clientX>140&&e.touches[0].clientY<innerHeight-200)lastLook=e.touches[0];}, {passive:true});
+document.getElementById('game').addEventListener('touchmove',e=>{if(!lastLook)return;let t=e.touches[0];yaw-=(t.clientX-lastLook.clientX)*0.005;pitch-=(t.clientY-lastLook.clientY)*0.005;pitch=Math.max(-1.4,Math.min(1.4,pitch));lastLook=t;}, {passive:true});
+// Buttons
+document.getElementById('btnBreak').addEventListener('touchstart',e=>{e.preventDefault();doBreak();});
+document.getElementById('btnPlace').addEventListener('touchstart',e=>{e.preventDefault();doPlace();});
+document.getElementById('btnJump').addEventListener('touchstart',e=>{e.preventDefault();if(fly){joyJump=true;setTimeout(()=>joyJump=false,300);}else if(onGround)velY=0.32;});
+document.getElementById('btnJump').addEventListener('click',()=>{if(onGround)velY=0.32;});
+document.getElementById('btnBreak').addEventListener('click',doBreak);
+document.getElementById('btnPlace').addEventListener('click',doPlace);
+// Tap cepat di tengah = hancurin juga
+let lastTap=0;document.getElementById('game').addEventListener('touchend',e=>{let now=Date.now();if(now-lastTap<300){doBreak();}lastTap=now;});
+window.addEventListener('resize',()=>{if(camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+</script>
+</body>
+</html>
